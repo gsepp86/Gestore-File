@@ -1,5 +1,9 @@
 # Gestore File CP
 
+## Anteprima
+
+![Interfaccia di Gestore File CP](docs/screenshots/interfaccia.png)
+
 Gestore file veloce e moderno per Windows, scritto in Rust. Pensato come alternativa leggera a Esplora file.
 
 ## Se vuoi contribuire al mio lavoro ti lascio in basso il pulsante per contribuire anche con una piccola donazione simbolica visto che una app così utile gratis per sempre non la trovi ovunque apprezzo il gesto ;-)
