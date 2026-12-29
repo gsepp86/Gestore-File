@@ -1,5 +1,7 @@
 # Gestore File CP
 
+🇬🇧 [English version](README.en.md)
+
 ## Anteprima
 
 ![Interfaccia di Gestore File CP](docs/screenshots/interfaccia.png)
