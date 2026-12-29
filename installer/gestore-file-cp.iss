@@ -3,7 +3,7 @@
 
 #define AppName "Gestore File"
 #define AppFileName "Gestore File CP"
-#define AppVersion "1.0"
+#define AppVersion "1.1"
 #define AppPublisher "Peppe CP"
 #define AppExe "Gestore File CP.exe"
 
@@ -27,14 +27,23 @@ WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=1.1.0.0
 VersionInfoProductName={#AppFileName}
 
 [Languages]
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+italian.DesktopIcon=Crea un'icona sul Desktop
+italian.Shortcuts=Collegamenti:
+italian.LaunchApp=Avvia Gestore File CP
+english.DesktopIcon=Create a Desktop icon
+english.Shortcuts=Shortcuts:
+english.LaunchApp=Launch Gestore File CP
 
 [Tasks]
-Name: "desktopicon"; Description: "Crea un'icona sul Desktop"; GroupDescription: "Collegamenti:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:Shortcuts}"; Flags: unchecked
 
 [Files]
 Source: "..\dist\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
@@ -44,4 +53,4 @@ Name: "{autoprograms}\{#AppFileName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppFileName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Avvia {#AppFileName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent

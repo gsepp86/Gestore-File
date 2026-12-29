@@ -4,7 +4,7 @@
 
 Fast, modern file manager for Windows written in Rust, a lightweight alternative to File Explorer.
 
-🌐 **Language:** the program interface is currently in **Italian only** (no English interface yet). This README is in English so you can understand the project.
+🌐 **Language:** the program interface is available in **Italian and English** — choose it in Settings > Appearance > Language. Italian is the default.
 
 ![Screenshot](docs/screenshots/interfaccia.png)
 

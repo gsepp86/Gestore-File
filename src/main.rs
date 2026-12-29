@@ -7,12 +7,133 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     sync::{
+        atomic::{AtomicBool, Ordering as AtomicOrdering},
         mpsc::{channel, Receiver, Sender},
         Arc, Mutex,
     },
     thread,
     time::SystemTime,
 };
+
+
+// ───────────────────────── Lingua ─────────────────────────
+
+/// Lingua dell'interfaccia: italiano (predefinito) o inglese, scelta nelle
+/// Impostazioni e salvata in impostazioni.ini (lingua=it|en).
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+
+fn set_english(on: bool) {
+    ENGLISH.store(on, AtomicOrdering::Relaxed);
+}
+
+/// Testo nella lingua scelta: in italiano resta quello scritto nel codice.
+fn tr(it: &'static str) -> &'static str {
+    if !ENGLISH.load(AtomicOrdering::Relaxed) {
+        return it;
+    }
+    match it {
+        "Data download/salvataggio" => "Download/save date",
+        "Data modifica" => "Modified date",
+        "Nome" => "Name",
+        "Dimensione" => "Size",
+        "Tipo" => "Type",
+        "Cartella" => "Folder",
+        "Documenti" => "Documents",
+        "Cartella personale" => "Home folder",
+        "Un percorso a scelta…" => "A folder of your choice…",
+        "Immagine troppo grande per l'anteprima" => "Image too large for preview",
+        "Impossibile leggere il file" => "Cannot read the file",
+        "Anteprima non disponibile per questo tipo di file" => "Preview not available for this file type",
+        "Immagini" => "Pictures",
+        "Musica" => "Music",
+        "Spostato nel cestino" => "Moved to trash",
+        "Percorso copiato" => "Path copied",
+        "Chiudi scheda" => "Close tab",
+        "Nuova scheda (Ctrl+T)" => "New tab (Ctrl+T)",
+        "Indietro (Alt+←)" => "Back (Alt+←)",
+        "Avanti (Alt+→)" => "Forward (Alt+→)",
+        "Su (Backspace)" => "Up (Backspace)",
+        "Aggiorna (F5)" => "Refresh (F5)",
+        "Percorso" => "Path",
+        "Percorso non valido" => "Invalid path",
+        "🔍 Cerca in questa cartella" => "🔍 Search in this folder",
+        "Ordina per:" => "Sort by:",
+        "⬆ Crescente" => "⬆ Ascending",
+        "⬇ Decrescente" => "⬇ Descending",
+        "Cartelle prima" => "Folders first",
+        "Nascosti" => "Hidden",
+        "Anteprima" => "Preview",
+        "➕ Nuova cartella" => "➕ New folder",
+        "Nuova cartella" => "New folder",
+        "Cambia tema" => "Change theme",
+        "POSIZIONI" => "PLACES",
+        "DISCHI" => "DRIVES",
+        "Impostazioni" => "Settings",
+        "⚙  Impostazioni" => "⚙  Settings",
+        "← Torna ai file" => "← Back to files",
+        "Le modifiche si applicano subito e vengono salvate in automatico." => "Changes apply immediately and are saved automatically.",
+        "ASPETTO" => "APPEARANCE",
+        "Tema:" => "Theme:",
+        "Scuro" => "Dark",
+        "Chiaro" => "Light",
+        "CARTELLA INIZIALE" => "START FOLDER",
+        "Cartella che si apre all'avvio e nelle nuove schede:" => "Folder that opens at startup and in new tabs:",
+        "Esempio: D:\\Lavoro" => "Example: D:\\Work",
+        "Cartella non trovata: verrà usata Download" => "Folder not found: Download will be used",
+        "ORDINAMENTO PREDEFINITO" => "DEFAULT SORTING",
+        "Decrescente (più recenti e più grandi prima)" => "Descending (newest and largest first)",
+        "Crescente (A→Z, più vecchi prima)" => "Ascending (A→Z, oldest first)",
+        "Mostra le cartelle prima dei file" => "Show folders before files",
+        "VISUALIZZAZIONE E SICUREZZA" => "DISPLAY AND SAFETY",
+        "Mostra i file nascosti" => "Show hidden files",
+        "Mostra il pannello anteprima a destra" => "Show the preview panel on the right",
+        "Chiedi conferma prima di spostare nel cestino" => "Ask for confirmation before moving to trash",
+        "↺ Ripristina impostazioni predefinite" => "↺ Restore default settings",
+        "Questa app è stata creata da Peppe CP con l'aiuto della IA." => "This app was created by Peppe CP with the help of AI.",
+        "Gestore file veloce e moderno, scritto in Rust." => "Fast, modern file manager, written in Rust.",
+        "Download/salvataggio" => "Download/save",
+        "Modificato" => "Modified",
+        "Nessun elemento" => "No items",
+        "Apri" => "Open",
+        "Apri in nuova scheda" => "Open in new tab",
+        "Rinomina (F2)" => "Rename (F2)",
+        "Copia percorso" => "Copy path",
+        "Sposta nel cestino (Canc)" => "Move to trash (Del)",
+        "Seleziona un file\\nper vedere l'anteprima" => "Select a file\\nto see the preview",
+        "Salvato" => "Saved",
+        "Rinomina" => "Rename",
+        "Annulla" => "Cancel",
+        "Rinominato" => "Renamed",
+        "Crea" => "Create",
+        "Sposta nel cestino" => "Move to trash",
+        "Sì, sposta" => "Yes, move",
+        "Errore" => "Error",
+        "Impossibile aprire" => "Cannot open",
+        "Impossibile leggere la cartella" => "Cannot read the folder",
+        "elementi" => "items",
+        "Versione" => "Version",
+        "File delle impostazioni" => "Settings file",
+        "Spostare «" => "Move “",
+        "» nel cestino?" => "” to trash?",
+        "Lingua:" => "Language:",
+        _ => it,
+    }
+}
+
+/// Come [tr], per i valori dinamici (posti nella barra laterale, tipo file):
+/// le etichette note vengono tradotte, il resto resta com'è (es. "File PDF").
+fn tr_dyn(it: &str) -> String {
+    if !ENGLISH.load(AtomicOrdering::Relaxed) {
+        return it.to_string();
+    }
+    match it {
+        "Documenti" => "Documents".to_string(),
+        "Immagini" => "Pictures".to_string(),
+        "Musica" => "Music".to_string(),
+        "Cartella" => "Folder".to_string(),
+        _ => it.to_string(),
+    }
+}
 
 // ───────────────────────── Tema Material ─────────────────────────
 
@@ -131,11 +252,11 @@ impl SortKey {
     const ALL: [SortKey; 5] = [SortKey::Saved, SortKey::Modified, SortKey::Name, SortKey::Size, SortKey::Kind];
     fn label(self) -> &'static str {
         match self {
-            SortKey::Saved => "Data download/salvataggio",
-            SortKey::Modified => "Data modifica",
-            SortKey::Name => "Nome",
-            SortKey::Size => "Dimensione",
-            SortKey::Kind => "Tipo",
+            SortKey::Saved => tr("Data download/salvataggio"),
+            SortKey::Modified => tr("Data modifica"),
+            SortKey::Name => tr("Nome"),
+            SortKey::Size => tr("Dimensione"),
+            SortKey::Kind => tr("Tipo"),
         }
     }
     fn id(self) -> &'static str {
@@ -197,7 +318,7 @@ fn read_entries(path: &Path, show_hidden: bool) -> Result<Vec<Entry>, String> {
                 .unwrap_or_default()
         };
         let kind = if is_dir {
-            "Cartella".to_string()
+            tr("Cartella").to_string()
         } else if ext.is_empty() {
             "File".to_string()
         } else {
@@ -328,7 +449,7 @@ fn icon_chip(ui: &mut egui::Ui, color: Color32, glyph: &str) {
 // ───────────────────────── Impostazioni ─────────────────────────
 
 const APP_NAME: &str = "Gestore File";
-const APP_VERSION: &str = "1.0";
+const APP_VERSION: &str = "1.1";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum StartDir {
@@ -345,9 +466,9 @@ impl StartDir {
         match self {
             StartDir::Download => "Download",
             StartDir::Desktop => "Desktop",
-            StartDir::Documents => "Documenti",
-            StartDir::Home => "Cartella personale",
-            StartDir::Custom => "Un percorso a scelta…",
+            StartDir::Documents => tr("Documenti"),
+            StartDir::Home => tr("Cartella personale"),
+            StartDir::Custom => tr("Un percorso a scelta…"),
         }
     }
     fn id(self) -> &'static str {
@@ -367,6 +488,7 @@ impl StartDir {
 #[derive(Clone, PartialEq)]
 struct Settings {
     dark: bool,
+    english: bool,
     start: StartDir,
     custom_path: String,
     sort_key: SortKey,
@@ -381,6 +503,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             dark: true,
+            english: false,
             start: StartDir::Download,
             custom_path: String::new(),
             sort_key: SortKey::Saved,
@@ -408,6 +531,7 @@ impl Settings {
             let b = v == "1";
             match k {
                 "tema" => s.dark = v != "chiaro",
+                "lingua" => s.english = v == "en",
                 "cartella_iniziale" => {
                     if let Some(d) = StartDir::from_id(v) {
                         s.start = d;
@@ -437,8 +561,9 @@ impl Settings {
         }
         let b = |v: bool| if v { "1" } else { "0" };
         let txt = format!(
-            "tema={}\ncartella_iniziale={}\npercorso_personale={}\nordina_per={}\ncrescente={}\ncartelle_prima={}\nfile_nascosti={}\nanteprima={}\nconferma_cestino={}\n",
+            "tema={}\nlingua={}\ncartella_iniziale={}\npercorso_personale={}\nordina_per={}\ncrescente={}\ncartelle_prima={}\nfile_nascosti={}\nanteprima={}\nconferma_cestino={}\n",
             if self.dark { "scuro" } else { "chiaro" },
+            if self.english { "en" } else { "it" },
             self.start.id(),
             self.custom_path,
             self.sort_key.id(),
@@ -495,7 +620,7 @@ fn build_preview(e: &Entry) -> Preview {
         PreviewKind::Folder(n)
     } else if IMG_EXT.contains(&e.ext.as_str()) {
         if e.size > 40 * 1024 * 1024 {
-            PreviewKind::None("Immagine troppo grande per l'anteprima")
+            PreviewKind::None(tr("Immagine troppo grande per l'anteprima"))
         } else {
             PreviewKind::Image(format!("file://{}", e.path.display().to_string().replace('\\', "/")))
         }
@@ -503,10 +628,10 @@ fn build_preview(e: &Entry) -> Preview {
         let mut buf = Vec::new();
         match std::fs::File::open(&e.path).and_then(|f| f.take(32 * 1024).read_to_end(&mut buf)) {
             Ok(_) => PreviewKind::Text(String::from_utf8_lossy(&buf).into_owned()),
-            Err(_) => PreviewKind::None("Impossibile leggere il file"),
+            Err(_) => PreviewKind::None(tr("Impossibile leggere il file")),
         }
     } else {
-        PreviewKind::None("Anteprima non disponibile per questo tipo di file")
+        PreviewKind::None(tr("Anteprima non disponibile per questo tipo di file"))
     };
     Preview { path: e.path.clone(), kind }
 }
@@ -707,6 +832,7 @@ impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         egui_extras::install_image_loaders(&cc.egui_ctx);
         let settings = Settings::load();
+        set_english(settings.english);
         apply_theme(&cc.egui_ctx, settings.dark);
 
         let start = settings.start_path();
@@ -719,9 +845,9 @@ impl App {
         };
         add("Download", 0x1E88E5, dirs::download_dir());
         add("Desktop", 0x00ACC1, dirs::desktop_dir());
-        add("Documenti", 0xFFA000, dirs::document_dir());
-        add("Immagini", 0x2E9E5B, dirs::picture_dir());
-        add("Musica", 0xE91E63, dirs::audio_dir());
+        add(tr("Documenti"), 0xFFA000, dirs::document_dir());
+        add(tr("Immagini"), 0x2E9E5B, dirs::picture_dir());
+        add(tr("Musica"), 0xE91E63, dirs::audio_dir());
         add("Video", 0x8E44AD, dirs::video_dir());
         add("Home", 0x7E57C2, dirs::home_dir());
 
@@ -859,16 +985,17 @@ impl App {
         } else {
             match trash::delete(&p) {
                 Ok(_) => {
-                    self.status = "Spostato nel cestino".into();
+                    self.status = tr("Spostato nel cestino").into();
                     self.reload(ctx);
                 }
-                Err(e) => self.status = format!("Errore: {e}"),
+                Err(e) => self.status = format!("{}: {e}", tr("Errore")),
             }
         }
     }
 
     /// Applica subito le nuove impostazioni e le salva su disco
     fn apply_settings(&mut self, ctx: &egui::Context, s: Settings) {
+        set_english(s.english);
         if s.dark != self.settings.dark {
             self.dark = s.dark;
             self.pal = palette(s.dark);
@@ -895,7 +1022,7 @@ impl App {
                 if p.is_dir() {
                     self.go(ctx, p);
                 } else if let Err(e) = open::that(&p) {
-                    self.status = format!("Impossibile aprire: {e}");
+                    self.status = format!("{}: {e}", tr("Impossibile aprire"));
                 }
             }
             Action::OpenNewTab(p) => self.new_tab(ctx, p),
@@ -907,7 +1034,7 @@ impl App {
             Action::Delete(p) => self.request_delete(ctx, p),
             Action::CopyPath(p) => {
                 ctx.copy_text(p.display().to_string());
-                self.status = "Percorso copiato".into();
+                self.status = tr("Percorso copiato").into();
             }
         }
     }
@@ -985,7 +1112,7 @@ impl App {
                 if p.is_dir() {
                     t.go(ctx, &tx, hidden, p);
                 } else {
-                    self.status = "Percorso non valido".into();
+                    self.status = tr("Percorso non valido").into();
                     t.addr = t.cwd.display().to_string();
                 }
             }
@@ -999,7 +1126,7 @@ impl App {
         });
 
         ui.horizontal_wrapped(|ui| {
-            ui.label("Ordina per:");
+            ui.label(tr("Ordina per:"));
             let t = &mut self.tabs[self.active];
             let mut chosen = None;
             egui::ComboBox::from_id_salt("sort").selected_text(t.sort_key.label()).show_ui(ui, |ui| {
@@ -1014,20 +1141,20 @@ impl App {
                 t.ascending = k.default_ascending();
                 t.dirty = true;
             }
-            if ui.button(if t.ascending { "⬆ Crescente" } else { "⬇ Decrescente" }).clicked() {
+            if ui.button(if t.ascending { tr("⬆ Crescente") } else { tr("⬇ Decrescente") }).clicked() {
                 t.ascending = !t.ascending;
                 t.dirty = true;
             }
-            if ui.checkbox(&mut t.folders_first, "Cartelle prima").changed() {
+            if ui.checkbox(&mut t.folders_first, tr("Cartelle prima")).changed() {
                 t.dirty = true;
             }
-            if ui.checkbox(&mut self.show_hidden, "Nascosti").changed() {
+            if ui.checkbox(&mut self.show_hidden, tr("Nascosti")).changed() {
                 reload = true;
             }
-            ui.checkbox(&mut self.show_preview, "Anteprima");
+            ui.checkbox(&mut self.show_preview, tr("Anteprima"));
             ui.separator();
-            if ui.button("➕ Nuova cartella").clicked() {
-                self.new_folder = Some("Nuova cartella".into());
+            if ui.button(tr("➕ Nuova cartella")).clicked() {
+                self.new_folder = Some(tr("Nuova cartella").into());
             }
             if ui.button(if self.dark { "☀" } else { "🌙" }).on_hover_text("Cambia tema").clicked() {
                 self.dark = !self.dark;
@@ -1043,18 +1170,18 @@ impl App {
     fn sidebar(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let pal = self.pal;
         ui.add_space(8.0);
-        ui.label(egui::RichText::new("POSIZIONI").small().color(pal.weak));
+        ui.label(egui::RichText::new(tr("POSIZIONI")).small().color(pal.weak));
         let cwd = self.tabs[self.active].cwd.clone();
         let mut target = None;
         let glyphs = ["⬇", "🖥", "📄", "🖼", "♫", "▶", "🏠"];
         for (i, (name, color, p)) in self.places.iter().enumerate() {
             let g = glyphs.get(i).copied().unwrap_or("•");
-            if side_item(ui, pal, *color, g, name, *p == cwd) {
+            if side_item(ui, pal, *color, g, &tr_dyn(name), *p == cwd) {
                 target = Some(p.clone());
             }
         }
         ui.add_space(10.0);
-        ui.label(egui::RichText::new("DISCHI").small().color(pal.weak));
+        ui.label(egui::RichText::new(tr("DISCHI")).small().color(pal.weak));
         let drives = self.drives.lock().unwrap().clone();
         for p in drives {
             if side_item(ui, pal, rgb(0x546E7A), "💾", &p.display().to_string(), p == cwd) {
@@ -1064,7 +1191,7 @@ impl App {
         ui.add_space(14.0);
         ui.separator();
         ui.add_space(6.0);
-        if side_item(ui, pal, rgb(0x7E57C2), "⚙", "Impostazioni", self.page == Page::Settings) {
+        if side_item(ui, pal, rgb(0x7E57C2), "⚙", tr("Impostazioni"), self.page == Page::Settings) {
             self.page = Page::Settings;
         }
         if side_item(ui, pal, rgb(0x1E88E5), "ℹ", "Info", self.page == Page::Info) {
@@ -1093,42 +1220,47 @@ impl App {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("⚙  Impostazioni").size(24.0).strong().color(pal.text));
+                ui.label(egui::RichText::new(tr("⚙  Impostazioni")).size(24.0).strong().color(pal.text));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("← Torna ai file").clicked() {
+                    if ui.button(tr("← Torna ai file")).clicked() {
                         back = true;
                     }
                 });
             });
-            ui.label(egui::RichText::new("Le modifiche si applicano subito e vengono salvate in automatico.").color(pal.weak));
+            ui.label(egui::RichText::new(tr("Le modifiche si applicano subito e vengono salvate in automatico.")).color(pal.weak));
             ui.add_space(12.0);
 
-            App::page_card(ui, pal, "ASPETTO", |ui| {
+            App::page_card(ui, pal, tr("ASPETTO"), |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Tema:");
-                    ui.radio_value(&mut s.dark, true, "Scuro");
-                    ui.radio_value(&mut s.dark, false, "Chiaro");
+                    ui.label(tr("Tema:"));
+                    ui.radio_value(&mut s.dark, true, tr("Scuro"));
+                    ui.radio_value(&mut s.dark, false, tr("Chiaro"));
+                });
+                ui.horizontal(|ui| {
+                    ui.label(tr("Lingua:"));
+                    ui.radio_value(&mut s.english, false, "Italiano");
+                    ui.radio_value(&mut s.english, true, "English");
                 });
             });
 
-            App::page_card(ui, pal, "CARTELLA INIZIALE", |ui| {
-                ui.label("Cartella che si apre all'avvio e nelle nuove schede:");
+            App::page_card(ui, pal, tr("CARTELLA INIZIALE"), |ui| {
+                ui.label(tr("Cartella che si apre all'avvio e nelle nuove schede:"));
                 egui::ComboBox::from_id_salt("start_dir").selected_text(s.start.label()).show_ui(ui, |ui| {
                     for d in StartDir::ALL {
                         ui.selectable_value(&mut s.start, d, d.label());
                     }
                 });
                 if s.start == StartDir::Custom {
-                    ui.add_sized([ui.available_width().min(520.0), 30.0], egui::TextEdit::singleline(&mut s.custom_path).hint_text(r"Esempio: D:\Lavoro"));
+                    ui.add_sized([ui.available_width().min(520.0), 30.0], egui::TextEdit::singleline(&mut s.custom_path).hint_text(tr("Esempio: D:\\Lavoro")));
                     if !s.custom_path.trim().is_empty() && !Path::new(s.custom_path.trim()).is_dir() {
-                        ui.colored_label(rgb(0xE53935), "Cartella non trovata: verrà usata Download");
+                        ui.colored_label(rgb(0xE53935), tr("Cartella non trovata: verrà usata Download"));
                     }
                 }
             });
 
-            App::page_card(ui, pal, "ORDINAMENTO PREDEFINITO", |ui| {
+            App::page_card(ui, pal, tr("ORDINAMENTO PREDEFINITO"), |ui| {
                 ui.horizontal(|ui| {
-                    ui.label("Ordina per:");
+                    ui.label(tr("Ordina per:"));
                     egui::ComboBox::from_id_salt("def_sort").selected_text(s.sort_key.label()).show_ui(ui, |ui| {
                         for k in SortKey::ALL {
                             ui.selectable_value(&mut s.sort_key, k, k.label());
@@ -1136,28 +1268,28 @@ impl App {
                     });
                 });
                 ui.horizontal(|ui| {
-                    ui.radio_value(&mut s.ascending, false, "Decrescente (più recenti e più grandi prima)");
+                    ui.radio_value(&mut s.ascending, false, tr("Decrescente (più recenti e più grandi prima)"));
                 });
                 ui.horizontal(|ui| {
-                    ui.radio_value(&mut s.ascending, true, "Crescente (A→Z, più vecchi prima)");
+                    ui.radio_value(&mut s.ascending, true, tr("Crescente (A→Z, più vecchi prima)"));
                 });
-                ui.checkbox(&mut s.folders_first, "Mostra le cartelle prima dei file");
+                ui.checkbox(&mut s.folders_first, tr("Mostra le cartelle prima dei file"));
             });
 
-            App::page_card(ui, pal, "VISUALIZZAZIONE E SICUREZZA", |ui| {
-                ui.checkbox(&mut s.show_hidden, "Mostra i file nascosti");
-                ui.checkbox(&mut s.show_preview, "Mostra il pannello anteprima a destra");
-                ui.checkbox(&mut s.confirm_trash, "Chiedi conferma prima di spostare nel cestino");
+            App::page_card(ui, pal, tr("VISUALIZZAZIONE E SICUREZZA"), |ui| {
+                ui.checkbox(&mut s.show_hidden, tr("Mostra i file nascosti"));
+                ui.checkbox(&mut s.show_preview, tr("Mostra il pannello anteprima a destra"));
+                ui.checkbox(&mut s.confirm_trash, tr("Chiedi conferma prima di spostare nel cestino"));
             });
 
             ui.horizontal(|ui| {
-                if ui.button("↺ Ripristina impostazioni predefinite").clicked() {
+                if ui.button(tr("↺ Ripristina impostazioni predefinite")).clicked() {
                     reset = true;
                 }
             });
             if let Some(f) = Settings::file() {
                 ui.add_space(8.0);
-                ui.label(egui::RichText::new(format!("File delle impostazioni: {}", f.display())).small().color(pal.weak));
+                ui.label(egui::RichText::new(format!("{}: {}", tr("File delle impostazioni"), f.display())).small().color(pal.weak));
             }
         });
         if reset {
@@ -1179,7 +1311,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new("ℹ  Info").size(24.0).strong().color(pal.text));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("← Torna ai file").clicked() {
+                    if ui.button(tr("← Torna ai file")).clicked() {
                         back = true;
                     }
                 });
@@ -1189,13 +1321,13 @@ impl App {
                 ui.add(egui::Image::from_bytes("bytes://gestore-file-icon.png", &include_bytes!("../assets/icon.png")[..]).fit_to_exact_size(Vec2::splat(104.0)));
                 ui.add_space(10.0);
                 ui.label(egui::RichText::new(APP_NAME).size(30.0).strong().color(pal.text));
-                ui.label(egui::RichText::new(format!("Versione {APP_VERSION}")).size(15.0).color(pal.primary));
+                ui.label(egui::RichText::new(format!("{} {APP_VERSION}", tr("Versione"))).size(15.0).color(pal.primary));
                 ui.add_space(18.0);
                 egui::Frame::new().fill(pal.primary_container).corner_radius(CornerRadius::same(20)).inner_margin(egui::Margin::symmetric(24, 16)).show(ui, |ui| {
-                    ui.label(egui::RichText::new("Questa app è stata creata da Peppe CP con l'aiuto della IA.").size(16.0).color(pal.text));
+                    ui.label(egui::RichText::new(tr("Questa app è stata creata da Peppe CP con l'aiuto della IA.")).size(16.0).color(pal.text));
                 });
                 ui.add_space(14.0);
-                ui.label(egui::RichText::new("Gestore file veloce e moderno, scritto in Rust.").color(pal.weak));
+                ui.label(egui::RichText::new(tr("Gestore file veloce e moderno, scritto in Rust.")).color(pal.weak));
             });
         });
         if back {
@@ -1212,11 +1344,11 @@ impl App {
         let xs = [0.0, w_name, w_name + w_date, w_name + w_date + w_mod, w_name + w_date + w_mod + w_kind];
 
         let heads = [
-            ("Nome", SortKey::Name),
-            ("Download/salvataggio", SortKey::Saved),
-            ("Modificato", SortKey::Modified),
-            ("Tipo", SortKey::Kind),
-            ("Dimensione", SortKey::Size),
+            (tr("Nome"), SortKey::Name),
+            (tr("Download/salvataggio"), SortKey::Saved),
+            (tr("Modificato"), SortKey::Modified),
+            (tr("Tipo"), SortKey::Kind),
+            (tr("Dimensione"), SortKey::Size),
         ];
         let widths = [w_name, w_date, w_mod, w_kind, w_size];
         let (hrect, _) = ui.allocate_exact_size(Vec2::new(total_w, 28.0), Sense::hover());
@@ -1252,12 +1384,12 @@ impl App {
         }
         if let Some(e) = &t.error {
             ui.add_space(20.0);
-            ui.colored_label(Color32::from_rgb(0xF2, 0xB8, 0xB5), format!("Impossibile leggere la cartella: {e}"));
+            ui.colored_label(Color32::from_rgb(0xF2, 0xB8, 0xB5), format!("{}: {e}", tr("Impossibile leggere la cartella")));
             return;
         }
         if t.view.is_empty() {
             ui.add_space(20.0);
-            ui.vertical_centered(|ui| ui.label(egui::RichText::new("Nessun elemento").color(pal.weak)));
+            ui.vertical_centered(|ui| ui.label(egui::RichText::new(tr("Nessun elemento")).color(pal.weak)));
             return;
         }
 
@@ -1297,7 +1429,7 @@ impl App {
                 };
                 cell(1, fmt_time(e.saved));
                 cell(2, fmt_time(e.modified));
-                cell(3, e.kind.clone());
+                cell(3, tr_dyn(&e.kind));
                 if !e.is_dir {
                     cell(4, fmt_size(e.size));
                 }
@@ -1312,24 +1444,24 @@ impl App {
                     action = Some(Action::OpenNewTab(e.path.clone()));
                 }
                 resp.context_menu(|ui| {
-                    if ui.button("Apri").clicked() {
+                    if ui.button(tr("Apri")).clicked() {
                         action = Some(Action::Open(e.path.clone()));
                         ui.close_menu();
                     }
-                    if e.is_dir && ui.button("Apri in nuova scheda").clicked() {
+                    if e.is_dir && ui.button(tr("Apri in nuova scheda")).clicked() {
                         action = Some(Action::OpenNewTab(e.path.clone()));
                         ui.close_menu();
                     }
-                    if ui.button("Rinomina (F2)").clicked() {
+                    if ui.button(tr("Rinomina (F2)")).clicked() {
                         action = Some(Action::Rename(e.path.clone()));
                         ui.close_menu();
                     }
-                    if ui.button("Copia percorso").clicked() {
+                    if ui.button(tr("Copia percorso")).clicked() {
                         action = Some(Action::CopyPath(e.path.clone()));
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.button("Sposta nel cestino (Canc)").clicked() {
+                    if ui.button(tr("Sposta nel cestino (Canc)")).clicked() {
                         action = Some(Action::Delete(e.path.clone()));
                         ui.close_menu();
                     }
@@ -1349,7 +1481,7 @@ impl App {
             ui.add_space(40.0);
             ui.vertical_centered(|ui| {
                 ui.label(egui::RichText::new("👁").size(36.0).color(pal.outline));
-                ui.label(egui::RichText::new("Seleziona un file\nper vedere l'anteprima").color(pal.weak));
+                ui.label(egui::RichText::new(tr("Seleziona un file\nper vedere l'anteprima")).color(pal.weak));
             });
             return;
         };
@@ -1372,14 +1504,14 @@ impl App {
                 ui.vertical_centered(|ui| {
                     let (r, _) = ui.allocate_exact_size(Vec2::new(96.0, 78.0), Sense::hover());
                     draw_folder(ui.painter(), r);
-                    ui.label(egui::RichText::new(format!("{n} elementi")).color(pal.weak));
+                    ui.label(egui::RichText::new(format!("{n} {}", tr("elementi"))).color(pal.weak));
                 });
             }
             PreviewKind::None(msg) => {
                 ui.vertical_centered(|ui| {
                     let (r, _) = ui.allocate_exact_size(Vec2::new(72.0, 84.0), Sense::hover());
                     draw_file_icon(ui.painter(), r, &entry.ext);
-                    ui.label(egui::RichText::new(*msg).color(pal.weak));
+                    ui.label(egui::RichText::new(tr(msg)).color(pal.weak));
                 });
             }
         }
@@ -1393,19 +1525,19 @@ impl App {
                 ui.label(egui::RichText::new(v).color(pal.text));
                 ui.end_row();
             };
-            row("Tipo", entry.kind.clone());
+            row(tr("Tipo"), tr_dyn(&entry.kind));
             if !entry.is_dir {
-                row("Dimensione", fmt_size(entry.size));
+                row(tr("Dimensione"), fmt_size(entry.size));
             }
-            row("Salvato", fmt_time(entry.saved));
-            row("Modificato", fmt_time(entry.modified));
+            row(tr("Salvato"), fmt_time(entry.saved));
+            row(tr("Modificato"), fmt_time(entry.modified));
         });
         ui.add_space(12.0);
         ui.horizontal(|ui| {
-            if ui.button("Apri").clicked() {
+            if ui.button(tr("Apri")).clicked() {
                 self.do_action(ctx, Action::Open(entry.path.clone()));
             }
-            if ui.button("Rinomina").clicked() {
+            if ui.button(tr("Rinomina")).clicked() {
                 self.do_action(ctx, Action::Rename(entry.path.clone()));
             }
         });
@@ -1415,17 +1547,17 @@ impl App {
         // Rinomina
         if let Some((path, mut name)) = self.rename.take() {
             let (mut keep, mut apply) = (true, false);
-            egui::Window::new("Rinomina").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, Vec2::ZERO).show(ctx, |ui| {
+            egui::Window::new(tr("Rinomina")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, Vec2::ZERO).show(ctx, |ui| {
                 let r = ui.add(egui::TextEdit::singleline(&mut name).desired_width(320.0));
                 r.request_focus();
                 if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                     apply = true;
                 }
                 ui.horizontal(|ui| {
-                    if ui.button("Rinomina").clicked() {
+                    if ui.button(tr("Rinomina")).clicked() {
                         apply = true;
                     }
-                    if ui.button("Annulla").clicked() {
+                    if ui.button(tr("Annulla")).clicked() {
                         keep = false;
                     }
                 });
@@ -1436,10 +1568,10 @@ impl App {
             if apply {
                 match std::fs::rename(&path, path.with_file_name(name.trim())) {
                     Ok(_) => {
-                        self.status = "Rinominato".into();
+                        self.status = tr("Rinominato").into();
                         self.reload(ctx);
                     }
-                    Err(e) => self.status = format!("Errore: {e}"),
+                    Err(e) => self.status = format!("{}: {e}", tr("Errore")),
                 }
             } else if keep {
                 self.rename = Some((path, name));
@@ -1449,17 +1581,17 @@ impl App {
         // Nuova cartella
         if let Some(mut name) = self.new_folder.take() {
             let (mut keep, mut apply) = (true, false);
-            egui::Window::new("Nuova cartella").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, Vec2::ZERO).show(ctx, |ui| {
+            egui::Window::new(tr("Nuova cartella")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, Vec2::ZERO).show(ctx, |ui| {
                 let r = ui.add(egui::TextEdit::singleline(&mut name).desired_width(320.0));
                 r.request_focus();
                 if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
                     apply = true;
                 }
                 ui.horizontal(|ui| {
-                    if ui.button("Crea").clicked() {
+                    if ui.button(tr("Crea")).clicked() {
                         apply = true;
                     }
-                    if ui.button("Annulla").clicked() {
+                    if ui.button(tr("Annulla")).clicked() {
                         keep = false;
                     }
                 });
@@ -1471,7 +1603,7 @@ impl App {
                 let dir = self.tabs[self.active].cwd.join(name.trim());
                 match std::fs::create_dir(dir) {
                     Ok(_) => self.reload(ctx),
-                    Err(e) => self.status = format!("Errore: {e}"),
+                    Err(e) => self.status = format!("{}: {e}", tr("Errore")),
                 }
             } else if keep {
                 self.new_folder = Some(name);
@@ -1482,13 +1614,13 @@ impl App {
         if let Some(path) = self.confirm_delete.take() {
             let (mut keep, mut apply) = (true, false);
             let nm = path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            egui::Window::new("Sposta nel cestino").collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, Vec2::ZERO).show(ctx, |ui| {
-                ui.label(format!("Spostare «{nm}» nel cestino?"));
+            egui::Window::new(tr("Sposta nel cestino")).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, Vec2::ZERO).show(ctx, |ui| {
+                ui.label(format!("{}{nm}{}", tr("Spostare «"), tr("» nel cestino?")));
                 ui.horizontal(|ui| {
-                    if ui.button("Sì, sposta").clicked() {
+                    if ui.button(tr("Sì, sposta")).clicked() {
                         apply = true;
                     }
-                    if ui.button("Annulla").clicked() {
+                    if ui.button(tr("Annulla")).clicked() {
                         keep = false;
                     }
                 });
@@ -1499,10 +1631,10 @@ impl App {
             if apply {
                 match trash::delete(&path) {
                     Ok(_) => {
-                        self.status = "Spostato nel cestino".into();
+                        self.status = tr("Spostato nel cestino").into();
                         self.reload(ctx);
                     }
-                    Err(e) => self.status = format!("Errore: {e}"),
+                    Err(e) => self.status = format!("{}: {e}", tr("Errore")),
                 }
             } else if keep {
                 self.confirm_delete = Some(path);
@@ -1619,7 +1751,7 @@ impl eframe::App for App {
         });
         egui::TopBottomPanel::bottom("status").frame(egui::Frame::new().fill(pal.bg).inner_margin(egui::Margin::symmetric(14, 6))).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(format!("{} elementi", self.tabs[self.active].view.len())).color(pal.weak));
+                ui.label(egui::RichText::new(format!("{} {}", self.tabs[self.active].view.len(), tr("elementi"))).color(pal.weak));
                 if self.tabs[self.active].loading {
                     ui.spinner();
                 }
