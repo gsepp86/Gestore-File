@@ -449,7 +449,7 @@ fn icon_chip(ui: &mut egui::Ui, color: Color32, glyph: &str) {
 // ───────────────────────── Impostazioni ─────────────────────────
 
 const APP_NAME: &str = "Gestore File";
-const APP_VERSION: &str = "1.1";
+const APP_VERSION: &str = "1.1.1";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum StartDir {

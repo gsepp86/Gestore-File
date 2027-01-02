@@ -9,8 +9,8 @@ fn main() {
         res.set("FileDescription", "Gestore File");
         res.set("CompanyName", "Peppe CP");
         res.set("LegalCopyright", "Creato da Peppe CP con l'aiuto della IA");
-        res.set("ProductVersion", "1.0");
-        res.set("FileVersion", "1.0");
+        res.set("ProductVersion", "1.1.1");
+        res.set("FileVersion", "1.1.1");
         if let Err(e) = res.compile() {
             println!("cargo:warning=Icona non incorporata: {e}");
         }

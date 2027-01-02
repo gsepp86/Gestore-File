@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-echo === Gestore File CP 1.0 ===
+echo === Gestore File CP 1.1.1 ===
 echo Compilazione in corso (la prima volta ci vogliono alcuni minuti)...
 cargo build --release
 if errorlevel 1 (
@@ -22,7 +22,7 @@ if exist "%ISCC%" (
   "%ISCC%" installer\gestore-file-cp.iss
   if errorlevel 1 ( echo ERRORE nella creazione dell'installer. & pause & exit /b 1 )
   echo.
-  echo Installer pronto: dist\Installa Gestore File CP 1.0.exe
+  echo Installer pronto: dist\Installa Gestore File CP 1.1.1.exe
 ) else (
   echo Per creare anche l'installer installa Inno Setup da https://jrsoftware.org/isdl.php
   echo e poi rilancia questo file.

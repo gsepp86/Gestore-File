@@ -43,7 +43,7 @@ Se vuoi sostenere il mio lavoro, premi il pulsante qui sotto per donare una somm
 
 ## Installazione
 
-Scarica `Installa Gestore File CP 1.0.exe` dalla sezione **Releases** (o dagli artefatti di **Actions**) e avvialo. In alternativa puoi usare `Gestore File CP.exe` direttamente, senza installare nulla.
+Scarica `Installa Gestore File CP 1.1.1.exe` dalla sezione **Releases** (o dagli artefatti di **Actions**) e avvialo. In alternativa puoi usare `Gestore File CP.exe` direttamente, senza installare nulla.
 
 ## Compilare dai sorgenti
 

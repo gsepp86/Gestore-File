@@ -3,7 +3,7 @@
 
 #define AppName "Gestore File"
 #define AppFileName "Gestore File CP"
-#define AppVersion "1.1"
+#define AppVersion "1.1.1"
 #define AppPublisher "Peppe CP"
 #define AppExe "Gestore File CP.exe"
 
@@ -27,7 +27,7 @@ WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-VersionInfoVersion=1.1.0.0
+VersionInfoVersion=1.1.1.0
 VersionInfoProductName={#AppFileName}
 
 [Languages]
