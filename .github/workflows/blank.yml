@@ -5,25 +5,55 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
 
     steps:
-      # 1. Scarica il codice del repository
       - uses: actions/checkout@v4
 
-      # 2. Configura l'ambiente Rust su Windows (installa rustc e cargo)
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      # 3. Compila il progetto in modalità Release (genera il file .exe)
       - name: Build with Cargo
         run: cargo build --release
 
-      # 4. Salva il file .exe come artefatto scaricabile da GitHub
+      - name: Controlla runtime statico (niente VCRUNTIME140)
+        shell: pwsh
+        run: |
+          $versionLine = Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1
+          $version = $versionLine.Matches[0].Groups[1].Value
+          "APP_VER=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $exe = "target\release\gestore-file-cp.exe"
+          if (-not (Test-Path $exe)) { Write-Error "Eseguibile non prodotto: $exe"; exit 1 }
+          $bytes = [System.IO.File]::ReadAllText((Resolve-Path $exe), [System.Text.Encoding]::ASCII)
+          foreach ($dll in @("VCRUNTIME140", "MSVCP140")) {
+            if ($bytes.Contains($dll)) { Write-Error "$exe dipende ancora da $dll"; exit 1 }
+          }
+          Write-Host "Nessuna dipendenza da VCRUNTIME140/MSVCP140: runtime statico OK"
+          Copy-Item $exe "Gestore File CP.exe"
+
       - name: Upload Windows Executable
         uses: actions/upload-artifact@v4
         with:
           name: Gestore File
-          path: target/release/*.exe
+          path: Gestore File CP.exe
+          if-no-files-found: error
+
+      - name: Pubblica la release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VER }}
+          name: Gestore File CP ${{ env.APP_VER }}
+          files: Gestore File CP.exe
+          fail_on_unmatched_files: true
+          allowUpdates: true
+          make_latest: true
+          body: |
+            Gestore File CP ${{ env.APP_VER }}
+
+            Correzione: runtime Microsoft Visual C++ incluso (crt-static), si avvia anche su PC Windows appena formattati senza VCRUNTIME140.dll. Nessuna modifica alle funzioni.
